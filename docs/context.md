@@ -1,6 +1,11 @@
-# context.md — Full Business Context
+# context.md — Business Model, Product, and Operations
 
-This document contains everything an AI assistant or contributor needs to understand the EarnEarly business model, market, regulations, partnerships, and product decisions. Read this before touching anything.
+This document covers the GebiFi business model, product design, eligibility rules, data architecture, and fraud prevention. Read this before touching anything.
+
+For market data and GTM: see `market.md`
+For financial model and float: see `financials.md`
+For MFI, Telebirr, and regulatory: see `partnerships.md`
+For unresolved decisions: see `open-questions.md`
 
 ---
 
@@ -17,7 +22,7 @@ Ethiopian formal salaried workers — NGO staff, bank employees, factory workers
 
 Only **0.28% of Ethiopians** have access to formal bank credit. Ethiopia has **nearly 20% annual inflation** as of 2025, compressing real purchasing power every month. Workers are squeezed harder every cycle.
 
-The equb culture is direct behavioral evidence that workers need mid-month liquidity. They have already built informal systems to solve this problem. EarnEarly formalizes and digitizes that behavior — making it cheaper, faster, and safer.
+The equb culture is direct behavioral evidence that workers need mid-month liquidity. They have already built informal systems to solve this problem. GebiFi formalizes and digitizes that behavior — making it cheaper, faster, and safer.
 
 ### Why Existing Solutions Fail
 
@@ -30,7 +35,7 @@ The equb culture is direct behavioral evidence that workers need mid-month liqui
 | Informal lenders | 20–60% per cycle — predatory |
 | Telebirr Tila | Credit score based, manual repayment, default risk exists |
 
-EarnEarly's model is different because:
+GebiFi's model is different because:
 - No credit score needed — employment and salary are the qualification
 - Repayment is automatic via payroll deduction — worker cannot default
 - Access is from day one of the cycle — money available when it is needed
@@ -46,19 +51,19 @@ Earned Wage Access (EWA): Workers access a portion of salary they have **already
 
 ### The Protected Net Calculation
 
-EarnEarly does not advance against stated net take-home. It advances against **protected net**, calculated internally from gross salary:
+GebiFi does not advance against stated net take-home. It advances against **protected net**, calculated internally from gross salary:
 
 ```
 Gross salary (captured at onboarding)
-- Income tax   (Ethiopian progressive tax brackets, EarnEarly calculates)
-- Pension (7%) (employee contribution, EarnEarly calculates)
+- Income tax   (Ethiopian progressive tax brackets, GebiFi calculates)
+- Pension (7%) (employee contribution, GebiFi calculates)
 = Protected net
 ```
 
-EarnEarly calculates income tax and pension itself from the gross figure. HR never needs to enter these numbers. All voluntary deductions (credit union loans, employer advances, court garnishments) sit outside the protected net and below EarnEarly in the deduction priority order.
+GebiFi calculates income tax and pension itself from the gross figure. HR never needs to enter these numbers. All voluntary deductions (credit union loans, employer advances, court garnishments) sit outside the protected net and below GebiFi in the deduction priority order.
 
 **Why protected net and not stated net take-home:**
-Stated net take-home changes month to month due to voluntary deductions that EarnEarly cannot see in real time. Protected net is derived from gross salary which is stable and verifiable. By advancing against protected net only, EarnEarly builds in a structural buffer against the voluntary deductions it cannot monitor.
+Stated net take-home changes month to month due to voluntary deductions that GebiFi cannot see in real time. Protected net is derived from gross salary which is stable and verifiable. By advancing against protected net only, GebiFi builds in a structural buffer against the voluntary deductions it cannot monitor.
 
 ### Daily Accrual Model
 
@@ -82,7 +87,7 @@ The balance grows every day. Workers can claim at any point. Multiple claims in 
 | Minimum employment duration | 6 months | Past probation, demonstrated stability, lower resignation risk |
 | Maximum advance per cycle | 50% of protected net | Hard cap — worker must have enough remaining after repayment |
 | Claims per cycle | Unlimited | Worker can access multiple times; one fee at end of cycle on total |
-| Salary basis | Protected net (gross minus tax and pension) | Stable, EarnEarly-calculable floor |
+| Salary basis | Protected net (gross minus tax and pension) | Stable, GebiFi-calculable floor |
 | Allowances and overtime | Excluded from Phase 1 | Base salary only — allowances vary and are excluded until Phase 2 |
 
 ### Fee Structure (Phase 1)
@@ -99,6 +104,18 @@ The balance grows every day. Workers can claim at any point. Multiple claims in 
 - Never express as annualized percentage — flat fee only
 - The fee is charged on payday as part of the payroll deduction — never upfront
 
+### Worker Balance States
+
+The worker app shows three balance states at all times:
+
+| State | Description | Display |
+|-------|-------------|---------|
+| Available | Accrued and not yet requested | "Available: X birr" — grows daily until cap |
+| Pending | Requested, disbursement in progress | "Pending: X birr" — shown during processing |
+| Received | Disbursed and confirmed this cycle | "Received: X birr" — confirmed by Telebirr webhook |
+
+Remaining cap = 50% of protected net − received − pending
+
 ### The Growing Balance UI
 
 The core UX mechanic. Worker opens the app and sees a growing number every day:
@@ -111,7 +128,7 @@ Day 15:  Available: 6,500 birr  (50% cap reached — stops growing)
 Day 16+: Available: 6,500 birr  (capped)
 ```
 
-This is psychologically powerful — it feels like checking your own money, not applying for a loan. This framing is intentional and critical for both user experience and regulatory positioning. The worker is withdrawing earned wages. EarnEarly never frames it any other way.
+This is psychologically powerful — it feels like checking your own money, not applying for a loan. This framing is intentional and critical for both user experience and regulatory positioning. The worker is withdrawing earned wages. GebiFi never frames it any other way.
 
 ### Repayment Flow
 
@@ -119,9 +136,9 @@ Repayment never touches the worker's hands:
 1. Worker accesses advance(s) during the month — one or multiple claims
 2. Payday arrives
 3. Employer deducts total accessed + 3.3% service fee from worker's salary
-4. EarnEarly deduction happens before all voluntary deductions (after tax and pension only)
-5. Employer sends one bank transfer to EarnEarly covering all employees who accessed
-6. EarnEarly backend automatically splits: MFI float restored + MFI fee + EarnEarly fee
+4. GebiFi deduction happens before all voluntary deductions (after tax and pension only)
+5. Employer sends one bank transfer to GebiFi covering all employees who accessed
+6. GebiFi backend automatically splits: MFI float restored + MFI fee + GebiFi fee
 7. New cycle opens — balance resets to day 1 accrual
 
 This payroll deduction mechanism, combined with deduction priority, makes default structurally near-impossible.
@@ -161,7 +178,7 @@ This payroll deduction mechanism, combined with deduction priority, makes defaul
 
 ### Competitive Landscape
 
-| Competitor | Model | Weakness vs EarnEarly |
+| Competitor | Model | Weakness vs GebiFi |
 |------------|-------|----------------------|
 | Telebirr Tila | AI credit scoring, manual repayment | Default risk, not payroll-deduction based |
 | MFI loans | Individual application, collateral | Slow, requires credit history |
@@ -175,15 +192,15 @@ This payroll deduction mechanism, combined with deduction priority, makes defaul
 
 ### MFI Partner (Capital Provider)
 
-EarnEarly partners with a licensed Ethiopian MFI to provide float capital and regulatory cover. EarnEarly is a technology vendor — the MFI is the financial product provider.
+GebiFi partners with a licensed Ethiopian MFI to provide float capital and regulatory cover. GebiFi is a technology vendor — the MFI is the financial product provider.
 
 **What MFI provides:**
 - NBE microfinance license
 - Float capital deposited into dedicated account
 - Regulatory cover for disbursement activity
-- Telebirr B2C disbursement access (critical bridge during EarnEarly's own Telebirr API approval period)
+- Telebirr B2C disbursement access (critical bridge during GebiFi's own Telebirr API approval period)
 
-**What EarnEarly provides:**
+**What GebiFi provides:**
 - Technology platform (app, dashboard, backend)
 - Employer relationships and contracts
 - Payroll deduction mechanism
@@ -192,21 +209,21 @@ EarnEarly partners with a licensed Ethiopian MFI to provide float capital and re
 
 **Revenue split (working assumption — not yet negotiated):**
 - MFI: ~27% of transaction fee revenue
-- EarnEarly: ~73% of transaction fee revenue
-- Employer subscription and onboarding fees: 100% to EarnEarly
+- GebiFi: ~73% of transaction fee revenue
+- Employer subscription and onboarding fees: 100% to GebiFi
 - MFI facility fee: ~1% per month on total float facility — this is a separate fixed cost, not part of the revenue share; negotiate both together
 
 **Float account architecture:**
 - MFI opens dedicated account — one time
-- EarnEarly backend has controlled read/write access via ledger
+- GebiFi backend has controlled read/write access via ledger
 - Worker requests reduce balance automatically via ledger
 - Employer repayments restore balance automatically
-- MFI never needs to top up unless EarnEarly scales beyond initial facility
+- MFI never needs to top up unless GebiFi scales beyond initial facility
 - MFI has read-only visibility into all transactions in real time — aggregate only, never individual worker data
 
 **Key contractual protections:**
-- Employer relationships belong to EarnEarly — MFI cannot approach employers directly
-- No exclusivity — EarnEarly can partner with multiple MFIs
+- Employer relationships belong to GebiFi — MFI cannot approach employers directly
+- No exclusivity — GebiFi can partner with multiple MFIs
 - 90-day notice period for either party to exit
 - MFI fee calculated only on transaction fees — not on subscription or onboarding revenue
 - MFI Telebirr access cannot be restricted independently of the full 90-day exit notice
@@ -217,15 +234,15 @@ EarnEarly partners with a licensed Ethiopian MFI to provide float capital and re
 - Dynamic MFI — active in Addis
 - Avoid large MFIs (ACSI now Tsedey Bank) — too bureaucratic for startup partnership
 
-**MFI contingency:** EarnEarly has no existing MFI relationships. The protection is operational, not relational — maintain clean repayment data from day one in a format that can be immediately presented to a new MFI. With documented repayment data, a replacement MFI can be onboarded cold within the 90-day exit window.
+**MFI contingency:** GebiFi has no existing MFI relationships. The protection is operational, not relational — maintain clean repayment data from day one in a format that can be immediately presented to a new MFI. With documented repayment data, a replacement MFI can be onboarded cold within the 90-day exit window.
 
 ### Telebirr API Strategy
 
-Telebirr is the primary disbursement channel (57M+ users, workers already have it). The Telebirr business API uses a webhook/callback architecture — disbursement results are pushed to EarnEarly's server automatically, not via polling or manual process.
+Telebirr is the primary disbursement channel (57M+ users, workers already have it). The Telebirr business API uses a webhook/callback architecture — disbursement results are pushed to GebiFi's server automatically, not via polling or manual process.
 
-**Application:** Apply for EarnEarly's own Telebirr business API account in the same week as company registration. Do not wait. The developer portal (developerportal.ethiotelebirr.et) has a sandbox for testing while approval is pending.
+**Application:** Apply for GebiFi's own Telebirr business API account in the same week as company registration. Do not wait. The developer portal (developerportal.ethiotelebirr.et) has a sandbox for testing while approval is pending.
 
-**Bridge during approval period:** Use the MFI partner's existing Telebirr business credentials for disbursement. Add this explicitly to the MFI contract. This means EarnEarly can go live without waiting for its own Telebirr approval.
+**Bridge during approval period:** Use the MFI partner's existing Telebirr business credentials for disbursement. Add this explicitly to the MFI contract. This means GebiFi can go live without waiting for its own Telebirr approval.
 
 **Fallback if MFI also lacks Telebirr B2C access:** Bank transfer to worker's registered bank account. Slower but functional. Collect both Telebirr number AND bank account number at worker onboarding for this reason.
 
@@ -244,14 +261,14 @@ Full employer obligations and contract clauses are documented in `employer-polic
 
 **What employer agrees to:**
 - Share employee gross salary and full deduction data via signed Excel at onboarding
-- Deduct EarnEarly advances first after income tax and pension
-- Send one bank transfer to EarnEarly within 2 days of payday
-- Notify EarnEarly within 24 hours of any termination, resignation, or suspension
-- Notify EarnEarly within 24 hours of any salary change (up or down)
-- Never give direct salary advances to EarnEarly workers without notifying EarnEarly
+- Deduct GebiFi advances first after income tax and pension
+- Send one bank transfer to GebiFi within 2 days of payday
+- Notify GebiFi within 24 hours of any termination, resignation, or suspension
+- Notify GebiFi within 24 hours of any salary change (up or down)
+- Never give direct salary advances to GebiFi workers without notifying GebiFi
 - Give 60 days notice to exit
 
-**What EarnEarly commits to:**
+**What GebiFi commits to:**
 - Never advance more than 50% of protected net
 - Keep all employee data confidential
 - Handle all employee queries directly — never burden HR
@@ -266,9 +283,9 @@ Full employer obligations and contract clauses are documented in `employer-polic
 3. Sign partnership agreement (includes all clauses in employer-policies.md)
 4. Sign data processing agreement
 5. Director signs and stamps Excel employee template (gross salaries + full deduction schedule)
-6. HR submits signed Excel to EarnEarly
-7. EarnEarly imports data into backend — calculates protected net for each worker
-8. EarnEarly creates HR login and Director login — handed over in meeting
+6. HR submits signed Excel to GebiFi
+7. GebiFi imports data into backend — calculates protected net for each worker
+8. GebiFi creates HR login and Director login — handed over in meeting
 9. Company-wide SMS sent to all eligible employees
 10. Employees self-onboard via app
 
@@ -276,14 +293,14 @@ Full employer obligations and contract clauses are documented in `employer-polic
 - TIN cross-checked against Ethiopian Revenue and Customs Authority
 - Work email domain must match organization name
 - Authorization letter signed by Country Director/CFO (not HR)
-- EarnEarly independently calls official organization phone to verify
+- GebiFi independently calls official organization phone to verify
 - Director and HR accounts created separately — Director has independent visibility
 
 ### Telebirr (Long-term Partner Target)
 
 Telebirr is the preferred long-term infrastructure partner — not an MFI.
 
-**EarnEarly's pitch to Telebirr:**
+**GebiFi's pitch to Telebirr:**
 > "Tila uses AI credit scoring with manual repayment — default risk exists. Our model uses employer payroll deduction — default is structurally impossible. We bring the employer channel and repayment guarantee you don't have. You bring infrastructure and float. Together we build the safest salary advance product in Ethiopia."
 
 **Timeline:** Approach Telebirr after 12 months of live operation with clean repayment data. Not before. Need a full year of performance evidence to make the pitch credible.
@@ -299,7 +316,7 @@ Telebirr is the preferred long-term infrastructure partner — not an MFI.
 **What is collected at onboarding:**
 - Full name
 - Staff ID
-- Gross salary (not net — EarnEarly calculates protected net internally)
+- Gross salary (not net — GebiFi calculates protected net internally)
 - Employment start date
 - Payday date
 - Full deduction schedule (see below)
@@ -310,37 +327,37 @@ Telebirr is the preferred long-term infrastructure partner — not an MFI.
 - National ID (employee provides this themselves)
 
 **Why gross salary and not net take-home:**
-Net take-home changes month to month due to voluntary deductions EarnEarly cannot monitor. Gross salary is stable and allows EarnEarly to calculate its own floor (protected net) using the predictable mandatory deductions (income tax and pension). This gives EarnEarly a stable, internally verifiable advance base that does not depend on the accuracy of any single month's net pay figure.
+Net take-home changes month to month due to voluntary deductions GebiFi cannot monitor. Gross salary is stable and allows GebiFi to calculate its own floor (protected net) using the predictable mandatory deductions (income tax and pension). This gives GebiFi a stable, internally verifiable advance base that does not depend on the accuracy of any single month's net pay figure.
 
 ### The Deduction Schedule
 
-At onboarding, the employer provides a full deduction schedule for each employee. This is captured in the HR portal's deductions section and pre-loaded from the onboarding Excel. All deductions are classified as Above or Below EarnEarly:
+At onboarding, the employer provides a full deduction schedule for each employee. This is captured in the HR portal's deductions section and pre-loaded from the onboarding Excel. All deductions are classified as Above or Below GebiFi:
 
-**Above EarnEarly (employer declares these; income tax and pension are auto-calculated):**
+**Above GebiFi (employer declares these; income tax and pension are auto-calculated):**
 | Deduction Type | Notes |
 |---------------|-------|
-| Income tax | Auto-calculated by EarnEarly from gross — HR does not enter |
-| Pension (7%) | Auto-calculated by EarnEarly from gross — HR does not enter |
+| Income tax | Auto-calculated by GebiFi from gross — HR does not enter |
+| Pension (7%) | Auto-calculated by GebiFi from gross — HR does not enter |
 | Court-ordered garnishments | HR enters amount; system auto-classifies as Above |
 
-**Below EarnEarly (employer declares these):**
+**Below GebiFi (employer declares these):**
 | Deduction Type | Notes |
 |---------------|-------|
 | Credit union loans | HR enters amount and recurring flag |
 | Employer salary advances | HR enters if any exist; prohibited for new ones without notification |
 | Other voluntary deductions | HR enters with free-text description |
 
-**Protected net calculation (EarnEarly internal, never touches above-EarnEarly deductions for floor):**
+**Protected net calculation (GebiFi internal, never touches above-GebiFi deductions for floor):**
 ```
 Gross - income tax - pension = protected net
 Advance cap = 50% of protected net
 ```
 
-The below-EarnEarly deductions are tracked for worker welfare visibility and fraud detection but do not reduce the advance cap. They sit below EarnEarly in the payroll waterfall — EarnEarly gets paid before they do.
+The below-GebiFi deductions are tracked for worker welfare visibility and fraud detection but do not reduce the advance cap. They sit below GebiFi in the payroll waterfall — GebiFi gets paid before they do.
 
 ### The Signed Excel Template
 
-On partnership day, HR fills EarnEarly's standard Excel template:
+On partnership day, HR fills GebiFi's standard Excel template:
 
 | Column | Contents |
 |--------|----------|
@@ -359,10 +376,10 @@ On partnership day, HR fills EarnEarly's standard Excel template:
 **Verification process:**
 1. HR fills template in meeting or brings pre-filled
 2. Director reviews all figures
-3. Printed and signed by Director + HR + EarnEarly representative
+3. Printed and signed by Director + HR + GebiFi representative
 4. Stamped with official organization stamp
-5. Scanned and uploaded to EarnEarly partnership file
-6. Physical copy kept by EarnEarly
+5. Scanned and uploaded to GebiFi partnership file
+6. Physical copy kept by GebiFi
 7. Any future salary changes require director approval via the director portal — not a new Excel
 
 **Ongoing updates — via portal, not Excel:**
@@ -419,11 +436,11 @@ Worker signs up independently — HR is not involved:
 - This is intentional — if a stolen phone is wiped and reinstalled, the OTP to the registered SIM catches it
 
 **HR and Director login:**
-- Created by EarnEarly manually on partnership day
+- Created by GebiFi manually on partnership day
 - Handed over as printed card with username and temporary PIN
 - First login forces immediate PIN change — cannot skip
 - Every login after: username + password only — OTP only if new device detected
-- New device: access blocked — must call EarnEarly to reset (only scenario requiring a call)
+- New device: access blocked — must call GebiFi to reset (only scenario requiring a call)
 - HR cannot access Director credentials; Director cannot access HR credentials — created separately
 
 ---
@@ -444,7 +461,7 @@ HR's most likely fraud vector. Nine layers of prevention:
 | Independent SMS to every employee at onboarding | "You've been registered — reply STOP if unexpected" |
 | Quarterly payroll cross-check | Ghosts not on payroll caught within 3 months |
 | Advance cap per employer (30% of total payroll) | Limits maximum damage even if fraud occurs |
-| EarnEarly independently calls official organization number | Verifies HR identity before activating any account |
+| GebiFi independently calls official organization number | Verifies HR identity before activating any account |
 
 **Residual risk:** HR colluding with Director. Both criminally liable. Advance cap limits damage. Quarterly reconciliation catches within 3 months. Signed documents are police evidence.
 
@@ -478,13 +495,13 @@ HR confirms
         ↓
 Worker app access frozen immediately (read-only)
 Advance status → "Final Settlement Pending"
-EarnEarly admin notified
+GebiFi admin notified
 Director portal shows flag on that employee
         ↓
 HR dashboard shows terminated employee separately:
   "Final Settlement Due — X birr"
         ↓
-Employer processes final salary — EarnEarly deduction
+Employer processes final salary — GebiFi deduction
 taken first after tax and pension from final settlement
         ↓
 Employer remits within 5 days of termination date
@@ -492,9 +509,9 @@ Employer remits within 5 days of termination date
 Ledger clears — account permanently closed
 ```
 
-If no transfer arrives within 5 days: EarnEarly admin follows up directly. This is a clear contractual breach — the only scenario where active follow-up is justified.
+If no transfer arrives within 5 days: GebiFi admin follows up directly. This is a clear contractual breach — the only scenario where active follow-up is justified.
 
-**Employer notification requirement:** Employer must notify EarnEarly within 24 hours of any termination. Without this notification, EarnEarly discovers it when the payday transfer is short. The contract requires this; breach is grounds for immediate suspension of the employer's account.
+**Employer notification requirement:** Employer must notify GebiFi within 24 hours of any termination. Without this notification, GebiFi discovers it when the payday transfer is short. The contract requires this; breach is grounds for immediate suspension of the employer's account.
 
 ### Employer Insolvency Risk
 
@@ -507,17 +524,17 @@ If no transfer arrives within 5 days: EarnEarly admin follows up directly. This 
 
 - Final salary clause in employer contract: advance deducted from final settlement before any payment to resigned employee
 - Worker terms clearly state advance deducted from final salary if employment ends
-- Termination notification requirement gives EarnEarly advance warning
+- Termination notification requirement gives GebiFi advance warning
 - Small residual loss priced into fee structure and reserve fund
 
 ### Salary Variation Risk
 
-EarnEarly has limited visibility into monthly salary changes. Mitigations:
+GebiFi has limited visibility into monthly salary changes. Mitigations:
 
 - **Protected net calculation** — advancing against gross minus mandatory deductions, not stated net, provides a stable floor
-- **Deduction priority** — EarnEarly deducts before voluntary deductions, so salary must drop severely (below protected net) before a shortfall occurs
-- **HR deduction section** — mid-cycle salary events reported via portal; director approves all changes; EarnEarly adjusts cap for next cycle
-- **Reserve fund** — 5% of EarnEarly's monthly net revenue set aside each month into a separate account to absorb the rare shortfall that slips through all other layers
+- **Deduction priority** — GebiFi deducts before voluntary deductions, so salary must drop severely (below protected net) before a shortfall occurs
+- **HR deduction section** — mid-cycle salary events reported via portal; director approves all changes; GebiFi adjusts cap for next cycle
+- **Reserve fund** — 5% of GebiFi's monthly net revenue set aside each month into a separate account to absorb the rare shortfall that slips through all other layers
 - **Shortfall carry rule** — if actual payroll is short, employer deducts what is available, remainder carries to next cycle automatically; worker's advance access frozen until gap is cleared
 
 ### Salary Delay Risk
@@ -536,7 +553,7 @@ EarnEarly has limited visibility into monthly salary changes. Mitigations:
 ```
 MFI deposits float facility once (e.g., 2,200,000 birr)
         ↓
-EarnEarly backend has controlled access via ledger
+GebiFi backend has controlled access via ledger
         ↓
 Worker advances reduce ledger balance
         ↓
@@ -545,8 +562,8 @@ Employer repayments restore ledger balance
 Backend automatically splits repayment:
   - Float restored to MFI account
   - MFI ~27% fee sent to MFI
-  - EarnEarly ~73% fee retained
-  - 5% of EarnEarly's portion moved to reserve fund
+  - GebiFi ~73% fee retained
+  - 5% of GebiFi's portion moved to reserve fund
         ↓
 Cycle repeats monthly — float never leaves permanently
 ```
@@ -555,7 +572,7 @@ Cycle repeats monthly — float never leaves permanently
 
 ### Reserve Fund
 
-5% of EarnEarly's net monthly fee revenue is moved to a dedicated reserve account every cycle. This is internal self-insurance against shortfalls. It is not visible to MFI or employers. At 1,200 employees it builds to approximately 28,500 birr over 6 months — a meaningful buffer for the rare shortfall case.
+5% of GebiFi's net monthly fee revenue is moved to a dedicated reserve account every cycle. This is internal self-insurance against shortfalls. It is not visible to MFI or employers. At 1,200 employees it builds to approximately 28,500 birr over 6 months — a meaningful buffer for the rare shortfall case.
 
 ### Year 1 Monthly Projections (1,200 employees, launched from month 1)
 
@@ -606,14 +623,14 @@ Ethiopian holidays drive advance rate peaks — Easter, Enkutatash (New Year), C
 
 ### NBE Position
 
-EarnEarly has not yet obtained a formal NBE ruling on whether EWA requires a microfinance license.
+GebiFi has not yet obtained a formal NBE ruling on whether EWA requires a microfinance license.
 
-**Current strategy:** Operate under MFI partner's license as a technology vendor. MFI is the regulated entity. EarnEarly is the technology service provider.
+**Current strategy:** Operate under MFI partner's license as a technology vendor. MFI is the regulated entity. GebiFi is the technology service provider.
 
 **What makes this defensible:**
-- EarnEarly never holds float — MFI account holds it
-- EarnEarly never disburses directly — Telebirr disburses under MFI instruction
-- EarnEarly charges technology service fees — not financial product fees
+- GebiFi never holds float — MFI account holds it
+- GebiFi never disburses directly — Telebirr disburses under MFI instruction
+- GebiFi charges technology service fees — not financial product fees
 - All financial product branding is under MFI name
 - Every financial screen shows: "Financial services provided by [MFI Name], licensed by the National Bank of Ethiopia"
 
@@ -639,11 +656,11 @@ Ethiopian Computer Crime Proclamation and emerging data protection laws apply.
 - Worker data never visible to colleagues
 - Privacy policy must state exactly what is collected and why
 - Explicit worker consent required at onboarding
-- EarnEarly never collects: location, contacts, call logs, photos beyond ID upload
+- GebiFi never collects: location, contacts, call logs, photos beyond ID upload
 
 ### Key Contracts Needed
 
-1. **MFI Partnership Agreement** — technology vendor relationship, float facility, revenue split, no exclusivity, 90-day exit notice, employer relationships belong to EarnEarly, MFI Telebirr access terms
+1. **MFI Partnership Agreement** — technology vendor relationship, float facility, revenue split, no exclusivity, 90-day exit notice, employer relationships belong to GebiFi, MFI Telebirr access terms
 2. **Employer Partnership Agreement** — all clauses documented in employer-policies.md
 3. **Employee Terms of Service** — fee disclosure, salary deduction consent, one device policy, final salary clause, daily accrual explanation
 4. **Data Processing Agreement** — with each employer, covering employee data handling and the deduction schedule data
@@ -686,8 +703,8 @@ In the meeting:
 
 ### Employee Activation (Post-Partnership)
 
-HR sends one company-wide announcement (EarnEarly provides template).
-EarnEarly sends direct SMS to every eligible employee from payroll data.
+HR sends one company-wide announcement (GebiFi provides template).
+GebiFi sends direct SMS to every eligible employee from payroll data.
 Word of mouth takes over after first successful disbursements.
 
 **Critical:** First disbursement must be flawless. Under 2 minutes. No errors. That moment is the entire marketing strategy.
@@ -697,7 +714,7 @@ Word of mouth takes over after first successful disbursements.
 ## 10. Phase 2 Plans (Not Yet Scheduled)
 
 - **Instant access tier** — 5% fee, available from day 1, lower cap; introduce after 6 months of live repayment data
-- **Employer guarantee clause** — require employers to cover shortfall gaps; possible once EarnEarly has revenue track record and negotiating leverage
+- **Employer guarantee clause** — require employers to cover shortfall gaps; possible once GebiFi has revenue track record and negotiating leverage
 - **ERPNext payroll digitization** — white-label ERPNext configured for Ethiopian tax/pension; embed advance deduction as payroll component
 - **iOS optimization** — React Native covers both at launch; dedicated iOS optimization in Phase 2
 - **Telebirr full partnership** — replace MFI partner with Telebirr infrastructure after 12 months of live data

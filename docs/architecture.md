@@ -30,7 +30,7 @@ Every technology choice below was deliberately decided. Do not change without fo
 | Worker/Employee | Mobile app only | Everything they need fits on mobile. A mobile web fallback exists for workers without smartphones. |
 | HR Manager | Web dashboard only | HR sits at a desk. Reports, deduction management, payday confirmation — desktop actions. |
 | Director/CFO | Web dashboard only | Analytics and reports are desktop work. Separate login from HR with different data access. |
-| EarnEarly Admin (founders) | Internal web admin panel | Full visibility into all employers, employees, float, flags, and reconciliation. |
+| GebiFi Admin (founders) | Internal web admin panel | Full visibility into all employers, employees, float, flags, and reconciliation. |
 | MFI Partner | Read-only web portal | Float account balance, transaction logs, repayment confirmations in aggregate. No individual employee data ever. |
 
 ---
@@ -60,7 +60,7 @@ Employer sends bank transfer
         ↓
 Backend receives and reconciles automatically
         ↓
-Splits: MFI float restored + MFI fee + EarnEarly fee + reserve fund contribution
+Splits: MFI float restored + MFI fee + GebiFi fee + reserve fund contribution
         ↓
 New cycle opens — all worker balances reset to day 1 accrual
 ```
@@ -73,7 +73,7 @@ Everything flows through the backend. No platform talks to the float account dir
 
 ### Protected Net
 
-EarnEarly calculates protected net internally for every worker from their gross salary. This calculation happens at onboarding and is recalculated whenever gross salary changes:
+GebiFi calculates protected net internally for every worker from their gross salary. This calculation happens at onboarding and is recalculated whenever gross salary changes:
 
 ```
 Gross salary (from onboarding Excel)
@@ -82,7 +82,7 @@ Gross salary (from onboarding Excel)
 = Protected net
 ```
 
-HR never enters income tax or pension amounts. EarnEarly computes them from gross. The system stores both gross and calculated protected net per worker.
+HR never enters income tax or pension amounts. GebiFi computes them from gross. The system stores both gross and calculated protected net per worker.
 
 **Ethiopian income tax brackets used for calculation:**
 - 0–600 birr: 0%
@@ -215,7 +215,7 @@ If no response is received after 10 seconds (connection dropped):
 - App stores the pending transaction reference locally
 - When connectivity restores, app polls backend silently for that transaction status and updates the screen
 
-SMS is the safety net: Telebirr sends an SMS when money arrives. EarnEarly sends an SMS on disbursement confirmation. Even if the app never updates, the worker knows the outcome via SMS. Ethiopia's SMS delivery is more reliable than data connectivity.
+SMS is the safety net: Telebirr sends an SMS when money arrives. GebiFi sends an SMS on disbursement confirmation. Even if the app never updates, the worker knows the outcome via SMS. Ethiopia's SMS delivery is more reliable than data connectivity.
 
 ### HR and Director Web Security
 
@@ -223,10 +223,10 @@ SMS is the safety net: Telebirr sends an SMS when money arrives. EarnEarly sends
 |-------|-------------|
 | Username + password | Standard login |
 | One device per account | Device lock — same as worker |
-| New device = blocked | Must call EarnEarly to reset — no self-serve for web portal |
+| New device = blocked | Must call GebiFi to reset — no self-serve for web portal |
 | Forced password change | First login forces new password — cannot skip |
 | Session timeout | Auto-logout after inactivity |
-| HR cannot see Director credentials | Created separately by EarnEarly — independent access |
+| HR cannot see Director credentials | Created separately by GebiFi — independent access |
 | Director cannot see individual employee data | Aggregate only |
 | HR cannot modify own salary record | Director login required for any change affecting HR's own record |
 
@@ -295,27 +295,34 @@ No match → "Device not recognized. Contact support."
 ### Worker Advance Request Flow
 
 ```
-Home screen — worker sees growing daily balance
+Home screen — worker sees growing daily balance (Available / Pending / Received)
         ↓
 Taps "Access Wages"
         ↓
 Selects amount within their accrued eligibility today
         ↓
-Sees clear fee disclosure before confirming:
+Fee disclosure shown BEFORE confirmation — worker must see this before tapping confirm:
   "You receive: X birr
    Service fee on payday: Y birr (3.3% of total accessed this cycle)
    Total deducted on payday so far: Z birr"
         ↓
-Confirms with PIN or biometric
+Worker confirms with PIN or biometric
         ↓
 Button disables immediately
+        ↓
+App shows Pending state — balance moves from Available to Pending
         ↓
 Request enters queue
         ↓
 All 7 validations run
         ↓
-Success → "X birr sent to your Telebirr" + SMS sent
-Failure → "Request failed. Please try again." → button re-enables
+Telebirr API called
+        ↓
+Telebirr webhook response:
+  Completed → balance moves Pending→Received, SMS sent: "X birr sent to your Telebirr"
+  Pending/Paying → hold, keep Pending state in app, wait for next webhook
+  Failure → reverse ledger debit, balance returns to Available, worker notified: "Request failed. Please try again."
+  Expired → auto-retry (new transaction ID, up to 3 attempts); if all fail → reverse, notify worker
 No response (network drop) → "Processing — you will receive an SMS" → button stays disabled
 ```
 
@@ -335,7 +342,7 @@ Worker enters OTP in app
 Number updated immediately in backend
         ↓
 SMS sent to BOTH old and new number:
-  "Your EarnEarly Telebirr number was changed. If this wasn't you, call [support]."
+  "Your GebiFi Telebirr number was changed. If this wasn't you, call [support]."
 ```
 
 ### Worker Device Change Flow (Self-Serve)
@@ -354,7 +361,7 @@ Worker enters OTP + current PIN
 New device fingerprint registered
 Old device deauthorized immediately
         ↓
-SMS confirmation: "Your EarnEarly account has been moved to a new device."
+SMS confirmation: "Your GebiFi account has been moved to a new device."
 ```
 
 **Uninstall and reinstall:** Treated as a new device regardless of same hardware. App token stored in secure storage (Keystore/Keychain) is deleted on uninstall. Reinstall triggers the device change flow above.
@@ -364,7 +371,7 @@ SMS confirmation: "Your EarnEarly account has been moved to a new device."
 The only scenario requiring a support call is when a worker is locked out and cannot receive an OTP (lost both phone and SIM):
 
 ```
-Worker calls EarnEarly support
+Worker calls GebiFi support
         ↓
 Support verifies identity: full name + Staff ID + organization name
         ↓
@@ -406,16 +413,16 @@ Sees read-only deduction table:
 Downloads deduction report (Excel or PDF) — one click
         ↓
 HR processes payroll using their system — deductions already calculated
-EarnEarly deduction applied first after tax and pension
+GebiFi deduction applied first after tax and pension
         ↓
-HR sends one bank transfer to EarnEarly
+HR sends one bank transfer to GebiFi
         ↓
 HR confirms transfer in dashboard — enters reference number
         ↓
 Backend reconciles automatically:
   Float restored to MFI account
   MFI fee sent
-  EarnEarly fee retained
+  GebiFi fee retained
   Reserve fund contribution moved
   New cycle opens
   HR receives confirmation
@@ -425,14 +432,14 @@ Backend reconciles automatically:
 ### Employee Auto-Onboarding After Employer Import
 
 ```
-EarnEarly imports signed Excel from HR
+GebiFi imports signed Excel from HR
         ↓
 System checks each employee:
   Employed 6+ months → SMS sent immediately to activate
   Under 6 months → eligibility date calculated, SMS scheduled automatically
         ↓
 Worker receives:
-  "[NGO Name] has partnered with EarnEarly.
+  "[NGO Name] has partnered with GebiFi.
    You are eligible to access your earned salary early.
    Download here: [link] — Use your Staff ID to register."
         ↓
@@ -453,21 +460,21 @@ HR confirms
         ↓
 Worker app access frozen immediately (read-only — can see history, cannot request)
 Advance status → "Final Settlement Pending"
-EarnEarly admin notified automatically
+GebiFi admin notified automatically
 Director portal shows flag on that employee
         ↓
 HR dashboard shows terminated employee in "Final Settlement Due" section
 Amount shown: advance + service fee
         ↓
 Employer processes final salary:
-  EarnEarly deduction taken first after tax and pension
+  GebiFi deduction taken first after tax and pension
   Remaining salary paid to employee
         ↓
-Employer remits to EarnEarly within 5 days of termination
+Employer remits to GebiFi within 5 days of termination
         ↓
-EarnEarly backend confirms receipt → ledger cleared → account permanently closed
+GebiFi backend confirms receipt → ledger cleared → account permanently closed
 
-If no transfer in 5 days: EarnEarly admin follows up directly. Contract breach.
+If no transfer in 5 days: GebiFi admin follows up directly. Contract breach.
 ```
 
 ### Salary Change Flow (HR Portal)
@@ -485,7 +492,7 @@ Director receives notification in their portal:
    Old advance cap: A birr → New advance cap: B birr
    Approve or Reject?"
         ↓
-Director approves → EarnEarly admin sees director-approved request
+Director approves → GebiFi admin sees director-approved request
 Admin reviews and confirms
         ↓
 Change takes effect from NEXT cycle — not mid-cycle
@@ -508,9 +515,9 @@ Every approval and rejection logged with timestamp and approver name. Monthly au
 |---------|---------:|
 | Home overview | Total employees, advances this cycle, total float deployed, total to deduct on payday, upcoming payday date, alerts |
 | Employee list | All employees — name, department, advance status this cycle, amount accessed. Filter by department or advance status. Search by name. |
-| Deductions section | Per employee: all deductions listed above and below EarnEarly priority line. Dropdown type selector (system auto-classifies Above/Below for known types). HR enters amount and recurring flag. Director approves all changes. |
+| Deductions section | Per employee: all deductions listed above and below GebiFi priority line. Dropdown type selector (system auto-classifies Above/Below for known types). HR enters amount and recurring flag. Director approves all changes. |
 | Advances screen | All accesses this cycle — employee, amount accessed, service fee, total deduction. Auto-generated deduction report. Download button. |
-| Payday confirmation | Total to transfer, EarnEarly bank account details, confirm transfer button, upload transfer reference |
+| Payday confirmation | Total to transfer, GebiFi bank account details, confirm transfer button, upload transfer reference |
 | Reports | Monthly statements downloadable, advance history by month, repayment confirmation history |
 | Suspension controls | One-click Active/Paused toggle per employee — no reason required, no form. Immediate effect. |
 | Settings | Company profile, payday date, password change |
@@ -518,12 +525,12 @@ Every approval and rejection logged with timestamp and approver name. Monthly au
 **Deduction section dropdown types:**
 | Type | Auto-Classification |
 |------|-------------------|
-| Court Garnishment | Above EarnEarly |
-| Credit Union Loan | Below EarnEarly |
-| Employer Advance | Below EarnEarly |
+| Court Garnishment | Above GebiFi |
+| Credit Union Loan | Below GebiFi |
+| Employer Advance | Below GebiFi |
 | Other (specify) | HR classifies manually |
 
-Income tax and pension are not in the deduction section — they are auto-calculated by EarnEarly from gross and shown as read-only.
+Income tax and pension are not in the deduction section — they are auto-calculated by GebiFi from gross and shown as read-only.
 
 HR cannot see:
 - Worker Telebirr numbers
@@ -568,7 +575,7 @@ Full detail is in context.md. Summary of key system-level decisions:
 | Independent SMS to every employee at onboarding | "You've been registered — reply STOP if unexpected" |
 | Quarterly payroll cross-check | Ghosts not on payroll caught within 3 months |
 | Advance cap per employer — 30% of total payroll | Limits maximum damage |
-| EarnEarly independently calls official organization number | Verifies HR identity |
+| GebiFi independently calls official organization number | Verifies HR identity |
 
 ### Salary Increment Fraud Prevention
 
@@ -592,7 +599,7 @@ The backend automatically flags and pauses new advances when:
 - HR login from unregistered device
 - Salary increment > 25% approved and worker immediately requests max advance
 
-Flagged employers are reviewed by EarnEarly admin before new advances resume.
+Flagged employers are reviewed by GebiFi admin before new advances resume.
 
 ---
 
@@ -615,9 +622,9 @@ Flagged employers are reviewed by EarnEarly admin before new advances resume.
 
 ### API Architecture
 
-Telebirr Fabric Payment Gateway uses webhook callbacks. When EarnEarly initiates a disbursement, Telebirr calls back EarnEarly's notifyUrl endpoint with the transaction result. This is near-instant — seconds, not minutes.
+Telebirr Fabric Payment Gateway uses webhook callbacks. When GebiFi initiates a disbursement, Telebirr calls back GebiFi's notifyUrl endpoint with the transaction result. This is near-instant — seconds, not minutes.
 
-EarnEarly must maintain a publicly accessible notifyUrl endpoint at all times. Downtime on this endpoint means transaction results are not received and transactions stay in pending state.
+GebiFi must maintain a publicly accessible notifyUrl endpoint at all times. Downtime on this endpoint means transaction results are not received and transactions stay in pending state.
 
 ### Transaction Status
 
@@ -631,7 +638,7 @@ The transaction ID is the reference for all dispute resolution. Without it, no i
 
 ### Disbursement Channel During API Approval Period
 
-Use MFI partner's existing Telebirr business credentials until EarnEarly's own API approval is granted. This is negotiated into the MFI contract. Apply for EarnEarly's own Telebirr business API account in week one of company registration — process in parallel, do not wait.
+Use MFI partner's existing Telebirr business credentials until GebiFi's own API approval is granted. This is negotiated into the MFI contract. Apply for GebiFi's own Telebirr business API account in week one of company registration — process in parallel, do not wait.
 
 ### Dispute Resolution
 
@@ -639,7 +646,7 @@ Worker reports non-receipt:
 1. System queries Telebirr with transaction ID immediately (API call, takes seconds)
 2. Telebirr says SUCCESS → worker claim rejected, case closed
 3. Telebirr says FAILED → ledger reversed, immediate re-disbursement
-4. Telebirr unresponsive → EarnEarly chases Telebirr aggressively; worker account frozen (no new advances until resolved)
+4. Telebirr unresponsive → GebiFi chases Telebirr aggressively; worker account frozen (no new advances until resolved)
 
 **No re-disbursement based solely on worker's word.** Only confirmed Telebirr failure triggers re-disbursement. Worker reporting within 30 minutes gets "please wait and check again" as first response — display lag is common.
 
@@ -732,18 +739,21 @@ Phase 6 — Launch preparation:
 
 ## 15. Open Technical Questions
 
-These have not been decided and must be resolved before or during build:
+**All unresolved items are tracked in `open-questions.md`. Read that file before building anything in Phase 5 (Integrations).**
 
-1. **Telebirr B2C disbursement API type** — the public developer portal covers B2B collection (merchants receiving payments) and Mini App integration. B2C disbursement (sending money to individual Telebirr wallets) may require a separate agreement level. Confirm at API application. If separate, MFI bridge is mandatory until resolved.
+The following items from this session are paused pending resolution of OQ-1 (Telebirr B2C disbursement agreement):
 
-2. **Telebirr business API approval timeline** — no public SLA documented. Apply immediately at company registration. Use MFI bridge in the interim.
+- Mandate system usage (OQ-2)
+- Mandate expiry monitoring (OQ-3)
+- Mandate signing in onboarding flow (OQ-4)
+- Cancel mandate on termination (OQ-5)
+- Auth token expiry handling (OQ-6)
+- merch_order_id as idempotency anchor (OQ-7)
 
-3. **Africa's Talking SMS delivery rates in Ethiopia** — verify actual delivery rates on Ethiopian numbers before building any SMS-dependent flows. If unreliable, evaluate Infobip as alternative.
-
-4. **React Native biometric library** — test on Ethiopian Android devices specifically (Tecno, Infinix, Samsung Galaxy A series) — biometric behavior varies across manufacturers.
-
-5. **Enforceability of director-signed Excel** — get Ethiopian lawyer opinion on whether this constitutes a legally binding data agreement under Ethiopian law. Required before onboarding employer #2.
-
-6. **Multi-MFI architecture** — current design assumes one MFI partner. When second MFI is added the ledger design needs to account for multiple float sources. Plan for this but do not build yet.
-
-7. **ERPNext payroll digitization (Phase 2)** — deferred entirely. No architecture defined. Do not begin until Phase 1 is live, profitable, and stable.
+Items that can proceed before OQ-1 is resolved:
+- All of Phase 1 (marketing, waitlist)
+- All of Phase 2 (backend, ledger, calculator)
+- All of Phase 3 (HR dashboard, director dashboard)
+- Phase 4 mobile app up to but not including disbursement trigger
+- Africa's Talking SMS integration (OQ-9 — verify delivery rates first)
+- React Native biometric (OQ-10 — test on Ethiopian devices first)
